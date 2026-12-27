@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Strategy Allocation Builder — Printable Version</title>
+<style>
+  body{font-family:Arial,'Segoe UI',sans-serif;color:#1b2436;margin:0;background:#fff}
+  .wait{max-width:620px;margin:80px auto;padding:0 24px;text-align:center;color:#425068;font-size:15px;line-height:1.6}
+</style>
+</head>
+<body>
+<p class="wait" id="msg">Loading the printable strategy allocation…</p>
+<script>
+/* Companion page for "Download PDF" on the Strategy Allocation page.
+   The builder opens this file through a normal link (rel="opener") and then hands over the
+   printable HTML with postMessage — no client data travels in the URL. Only the one-time
+   token in the hash identifies which request this window belongs to. */
+(function(){
+  var token=(location.hash.match(/t=([A-Za-z0-9]+)/)||[])[1]||"";
+  var opener=window.opener, done=false;
+  function fail(){
+    if(done) return;
+    document.getElementById("msg").textContent="The strategy allocation could not be loaded. Close this tab, return to the Strategy Allocation Builder and click Download PDF again.";
+  }
+  if(!opener||!token){ fail(); return; }
+  window.addEventListener("message",function(e){
+    if(done||e.source!==opener) return;
+    var d=e.data;
+    if(!d||d.type!=="fcms-print-html"||d.token!==token||typeof d.html!=="string") return;
+    done=true;
+    document.open(); document.write(d.html); document.close();
+  });
+  var tries=0;
+  (function ask(){
+    if(done) return;
+    try{ opener.postMessage({type:"fcms-print-ready", token:token},"*"); }catch(err){}
+    if(++tries<40) setTimeout(ask,250); else fail();
+  })();
+})();
+</script>
+</body>
+</html>
